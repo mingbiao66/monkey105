@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>吃飽大作戰 — 第一關 V1.10</title>
+  <title>吃飽大作戰 — 第一關 V1.11</title>
   <style>
     /* ===========================
        全域色票與基礎排版（暖黃漫畫 RPG 風）
@@ -922,15 +922,16 @@
     }
     .mom-attack-box {
       width: 100%;
-      max-width: 440px;
+      max-width: 340px;
+      max-height: 92dvh;
       background: #fff5f5;
       border: 4px solid var(--ink);
       border-radius: 26px;
       box-shadow: 0 8px 0 var(--ink);
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .mom-attack-header {
       display: flex;
@@ -953,26 +954,30 @@
       white-space: nowrap;
     }
     .mom-attack-frame {
+      position: relative;
+      width: min(100%, 300px, calc(66dvh * 0.75));
+      aspect-ratio: 3 / 4;
+      margin: 0 auto;
       border: 3px solid var(--ink);
       border-radius: 18px;
       overflow: hidden;
-      background: #1a1b1e;
+      background: #000;
       color: #fff;
-      min-height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .mom-attack-frame video {
       width: 100%;
-      max-height: 46dvh;
+      height: 100%;
+      object-fit: contain;
       display: block;
       background: #000;
     }
     .mom-attack-placeholder {
       width: 100%;
-      min-height: 200px;
-      padding: 24px 14px;
+      height: 100%;
+      padding: 20px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1444,7 +1449,7 @@
       <div class="title-banana">🍌</div>
       <div class="title-row">
         <h1 class="game-title">吃飽大作戰</h1>
-        <span class="version-tag">V1.10</span>
+        <span class="version-tag">V1.11</span>
       </div>
       <span class="stage-badge">第一關：深夜覺醒</span>
       <p class="title-desc">
@@ -1650,11 +1655,24 @@
     // =====================================================
     const ASSETS = {
       images: {
-        monkey: 'assets/monkey.png',        // 主角：肉猴醬
-        gian: 'assets/gian.png',            // 查理安（沿用原檔名 gian.png，免改 GitHub 素材）
-        shubi: 'assets/shubi.png',          // 鼠逼（姊姊）
-        mom: 'assets/mom.png',              // 媽媽
-        dad: 'assets/dad.png',              // 爸爸
+        monkey: 'assets/monkey.png',               // 主角：肉猴醬（平時）
+        monkey_happy: 'assets/monkey_happy.png',   // 肉猴醬：開心／星星眼
+        monkey_scared: 'assets/monkey_scared.png', // 肉猴醬：驚恐／飆淚
+        monkey_silly: 'assets/monkey_silly.png',   // 肉猴醬：裝傻／無辜撒嬌
+        monkey_sneaky: 'assets/monkey_sneaky.png', // 肉猴醬：賊笑／得意
+        monkey_tired: 'assets/monkey_tired.png',   // 肉猴醬：疲累／想睡
+        gian: 'assets/gian.png',                   // 查理安（委屈紅包）
+        gian_happy: 'assets/gian_happy.png',       // 查理安：喜極而泣
+        shubi: 'assets/shubi.png',                 // 鼠逼（臭臉）
+        shubi_hero: 'assets/shubi_hero.png',       // 鼠逼：熱血捨身相助
+        shubi_laugh: 'assets/shubi_laugh.png',     // 鼠逼：爆笑
+        mom: 'assets/mom.png',                     // 媽媽（微笑）
+        mom_angry: 'assets/mom_angry.png',         // 媽媽：怒吼
+        mom_dizzy: 'assets/mom_dizzy.png',         // 媽媽：蚊香眼暈眩
+        mom_sleep: 'assets/mom_sleep.png',         // 媽媽：熟睡
+        dad: 'assets/dad.png',                     // 爸爸（微笑）
+        dad_serious: 'assets/dad_serious.png',     // 爸爸：假裝嚴肅
+        dad_wink: 'assets/dad_wink.png',           // 爸爸：眨眼偷笑
       },
       audio: {
         momRoar: 'assets/mom_roar.mp3',     // 媽媽開場怒吼（選配）
@@ -1732,26 +1750,33 @@
         showErrorBanner(`發生錯誤：${ev.message}`);
       }
     });
-    window.addEventListener('unhandledrejection', (ev) => {
-      const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : '非同步錯誤';
-      showErrorBanner(`發生錯誤：${reason}`);
-    });
 
     // =====================================================
-    // 安全圖片預載與備援渲染
+    // 圖片預載與頭像備援渲染（單張表情缺少時自動退回基礎頭像）
     // =====================================================
     const loadedImgs = {};
     const imgStatus = {};
 
     function preloadImages() {
       Object.entries(ASSETS.images).forEach(([key, url]) => {
+        if (!url) return;
         const img = new Image();
         imgStatus[key] = 'loading';
-        img.onload = () => { imgStatus[key] = 'ok'; };
-        img.onerror = () => { imgStatus[key] = 'error'; };
+        img.onload = () => {
+          imgStatus[key] = 'ok';
+          loadedImgs[key] = img;
+        };
+        img.onerror = () => {
+          imgStatus[key] = 'error';
+        };
         img.src = url;
-        loadedImgs[key] = img;
       });
+    }
+
+    function getBaseImgKey(key) {
+      if (!key) return null;
+      const base = key.split('_')[0];
+      return ASSETS.images[base] ? base : null;
     }
 
     function hasValidImage(key) {
@@ -1759,18 +1784,36 @@
       return Boolean(key && img && imgStatus[key] === 'ok' && img.complete && img.naturalWidth > 0);
     }
 
+    function resolveValidCanvasImg(imgKey) {
+      if (hasValidImage(imgKey)) return loadedImgs[imgKey];
+      const base = getBaseImgKey(imgKey);
+      if (base && base !== imgKey && hasValidImage(base)) return loadedImgs[base];
+      return null;
+    }
+
     function renderAvatarHTML(imgKey, emoji) {
-      if (imgKey && ASSETS.images[imgKey] && imgStatus[imgKey] !== 'error') {
-        const safeUrl = ASSETS.images[imgKey];
-        const safeEmoji = emoji || '🙂';
-        return `<img src="${safeUrl}" alt="${safeEmoji}" onerror="imgStatus['${imgKey}']='error'; if(this.parentNode){this.parentNode.textContent='${safeEmoji}';}" />`;
+      const safeEmoji = emoji || '🙂';
+      let useKey = imgKey;
+      if (useKey && (!ASSETS.images[useKey] || imgStatus[useKey] === 'error')) {
+        const base = getBaseImgKey(useKey);
+        useKey = (base && imgStatus[base] !== 'error') ? base : null;
       }
-      return emoji || '🙂';
+      if (useKey && ASSETS.images[useKey]) {
+        const safeUrl = ASSETS.images[useKey];
+        const base = getBaseImgKey(useKey);
+        const canFallback = base && base !== useKey && imgStatus[base] !== 'error';
+        const onErr = canFallback
+          ? `imgStatus['${useKey}']='error'; this.onerror=function(){imgStatus['${base}']='error'; if(this.parentNode){this.parentNode.textContent='${safeEmoji}';}}; this.src='${ASSETS.images[base]}';`
+          : `imgStatus['${useKey}']='error'; if(this.parentNode){this.parentNode.textContent='${safeEmoji}';}`;
+        return `<img src="${safeUrl}" alt="${safeEmoji}" onerror="${onErr}" />`;
+      }
+      return safeEmoji;
     }
 
     function setAvatarElement(el, imgKey, emoji) {
       if (!el) return;
-      const nextKey = `${imgKey || 'none'}:${emoji || ''}:${imgStatus[imgKey] || 'none'}`;
+      const base = getBaseImgKey(imgKey);
+      const nextKey = `${imgKey || 'none'}:${emoji || ''}:${imgStatus[imgKey] || 'none'}:${base ? (imgStatus[base] || 'none') : 'none'}`;
       if (el.dataset.avatarKey === nextKey) return;
       el.dataset.avatarKey = nextKey;
       el.innerHTML = renderAvatarHTML(imgKey, emoji);
@@ -2058,13 +2101,24 @@
 
     const PORTRAITS = {
       monkey: { img: 'monkey', emoji: '🐵' },
-      monkey_scared: { img: 'monkey', emoji: '😱' },
+      monkey_happy: { img: 'monkey_happy', emoji: '🤩' },
+      monkey_scared: { img: 'monkey_scared', emoji: '😱' },
+      monkey_silly: { img: 'monkey_silly', emoji: '🥺' },
+      monkey_sneaky: { img: 'monkey_sneaky', emoji: '😏' },
+      monkey_tired: { img: 'monkey_tired', emoji: '🥱' },
       gian: { img: 'gian', emoji: '😰' },
+      gian_happy: { img: 'gian_happy', emoji: '😭' },
       mosquito: { img: null, emoji: '🦟' },
       shubi: { img: 'shubi', emoji: '🐭' },
-      mom: { img: 'mom', emoji: '😡' },
-      mom_sleep: { img: 'mom', emoji: '😴' },
+      shubi_hero: { img: 'shubi_hero', emoji: '😤' },
+      shubi_laugh: { img: 'shubi_laugh', emoji: '🤣' },
+      mom: { img: 'mom', emoji: '👩‍🦰' },
+      mom_angry: { img: 'mom_angry', emoji: '😡' },
+      mom_dizzy: { img: 'mom_dizzy', emoji: '😵‍💫' },
+      mom_sleep: { img: 'mom_sleep', emoji: '😴' },
       dad: { img: 'dad', emoji: '👨' },
+      dad_serious: { img: 'dad_serious', emoji: '🧐' },
+      dad_wink: { img: 'dad_wink', emoji: '😉' },
       item: { img: null, emoji: '✨' },
     };
 
@@ -2154,7 +2208,7 @@
         ],
       },
       mom_oneshot: {
-        id: 'mom_oneshot', name: '暴怒的媽媽', portrait: 'mom', maxHp: 999, atk: 9999,
+        id: 'mom_oneshot', name: '暴怒的媽媽', portrait: 'mom_angry', maxHp: 999, atk: 9999,
         warn: '🚨 媽媽正在氣頭上！情況超級不妙！', oneshot: true,
         moves: [
           { name: '終極母愛獅吼', sfx: 'roar', dmg: [9999, 9999], msg: '媽媽爆怒：「零食全吃光還敢闖進我房間？！」瞬間秒殺！' },
@@ -2499,12 +2553,12 @@
       showDialogue([
         {
           speaker: '媽媽',
-          portrait: 'mom',
+          portrait: 'mom_angry',
           text: '肉猴醬！！你看看冰箱跟零食櫃，家裡的食物全被你吃光光啦！！給我乖乖回房間反省！！',
         },
         {
           speaker: '肉猴醬',
-          portrait: 'monkey_scared',
+          portrait: 'monkey_tired',
           sfx: 'growl',
           text: '咕嚕嚕……可是我真的吃不飽嘛！聽說有一種神祕食物能吃飽，看看家裡能不能找到線索吧！',
         },
@@ -2701,7 +2755,7 @@
       if (!state.flags.charlieAppeared) return;
       if (state.flags.mosquitoDefeated) {
         showDialogue([
-          { speaker: '查理安', portrait: 'gian', text: '哇哇哇! 我自由了嗎? 我自由了嗎?....哭' },
+          { speaker: '查理安', portrait: 'gian_happy', text: '哇哇哇! 我自由了嗎? 我自由了嗎?....哭' },
         ]);
         return;
       }
@@ -2794,7 +2848,7 @@
       showDialogue([
         {
           speaker: '鼠逼',
-          portrait: 'shubi',
+          portrait: 'shubi_laugh',
           text: state.flags.mosquitoDefeated
             ? '幹得漂亮～你跟查理安都搞定啦！有空再一起跳搞笑舞！'
             : '快拿著電蚊拍去找神秘人吧！豬妞~',
@@ -2819,7 +2873,7 @@
         if (count < 5) {
           SFX.error();
           showDialogue([
-            { speaker: '爸爸', portrait: 'dad', text: '你東西還沒準備好，等下次吧!' },
+            { speaker: '爸爸', portrait: 'dad_serious', text: '你東西還沒準備好，等下次吧!' },
             { speaker: '肉猴醬', portrait: 'monkey_scared', text: '豬紐!>.<' },
           ], () => {
             showToast(`目前收集進度 ${count}/5，集滿後再來找爸爸吧！`);
@@ -2827,8 +2881,8 @@
         } else {
           SFX.win();
           showDialogue([
-            { speaker: '爸爸', portrait: 'dad', text: '你媽媽在拔毛，趁現在快去吧!' },
-            { speaker: '肉猴醬', portrait: 'monkey', text: '感謝爸爸! :)' },
+            { speaker: '爸爸', portrait: 'dad_wink', text: '你媽媽在拔毛，趁現在快去吧!' },
+            { speaker: '肉猴醬', portrait: 'monkey_happy', text: '感謝爸爸! :)' },
           ], () => {
             showStageClearEnding();
           });
@@ -2842,8 +2896,8 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '爸爸', portrait: 'dad', text: '噓！小聲點……爸在幫你把風！' },
-          { speaker: '爸爸', portrait: 'dad', text: '這 30 個香蕉幣偷偷拿著，千萬別跟媽媽說是我給的！' },
+          { speaker: '爸爸', portrait: 'dad_wink', text: '噓！小聲點……爸在幫你把風！' },
+          { speaker: '爸爸', portrait: 'dad_wink', text: '這 30 個香蕉幣偷偷拿著，千萬別跟媽媽說是我給的！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍌 香蕉幣 +30' },
         ]);
       } else {
@@ -2869,7 +2923,7 @@
         showDialogue([
           {
             speaker: '媽媽',
-            portrait: 'mom',
+            portrait: 'mom_angry',
             sfx: 'roar',
             text: '誰準你闖進我房間的？！零食全被你吃光還不反省！',
           },
@@ -2917,8 +2971,8 @@
         SFX.item();
         showToast('📱 偷拿到平板電腦了！快回主角床！');
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '耶斯！！神祕平板到手了！！' },
-          { speaker: '肉猴醬', portrait: 'monkey', text: '快點溜回「主角床」，蓋上棉被偷偷查能吃飽的食物吧！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '耶斯！！神祕平板到手了！！' },
+          { speaker: '肉猴醬', portrait: 'monkey_sneaky', text: '快點溜回「主角床」，蓋上棉被偷偷查能吃飽的食物吧！' },
         ]);
       } else {
         showToast('平板已經在手上了，快回主角床躲被窩！');
@@ -2933,7 +2987,7 @@
       updateHUD();
       showToast('🐧 獲得收集道具：企鵝玩偶！');
       showDialogue([
-        { speaker: '肉猴醬', portrait: 'monkey', text: '啊！是我的企鵝玩偶！抱著牠更有勇氣冒險了～' },
+        { speaker: '肉猴醬', portrait: 'monkey_happy', text: '啊！是我的企鵝玩偶！抱著牠更有勇氣冒險了～' },
         { speaker: '系統', portrait: 'item', text: '獲得：🐧 企鵝玩偶' },
       ]);
     }
@@ -2945,7 +2999,7 @@
       SFX.item();
       showToast('🍎 獲得：紅蘋果！');
       showDialogue([
-        { speaker: '肉猴醬', portrait: 'monkey', text: '咦？廚房地板角落滾了一顆洗乾淨的紅蘋果！' },
+        { speaker: '肉猴醬', portrait: 'monkey_happy', text: '咦？廚房地板角落滾了一顆洗乾淨的紅蘋果！' },
         { speaker: '系統', portrait: 'item', text: '獲得：🍎 紅蘋果 ×1' },
       ]);
     }
@@ -2957,7 +3011,7 @@
       SFX.item();
       showToast('🧃 獲得：蘋果汁！');
       showDialogue([
-        { speaker: '肉猴醬', portrait: 'monkey', text: '誰忘在電腦房角落的冰涼蘋果汁？賺到啦～' },
+        { speaker: '肉猴醬', portrait: 'monkey_happy', text: '誰忘在電腦房角落的冰涼蘋果汁？賺到啦～' },
         { speaker: '系統', portrait: 'item', text: '獲得：🧃 蘋果汁 ×1' },
       ]);
     }
@@ -2970,12 +3024,12 @@
         updateHUD();
         showToast('🍉 獲得收集道具：西瓜！');
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '冰箱最底層竟然藏著一塊大西瓜！！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '冰箱最底層竟然藏著一塊大西瓜！！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍉 西瓜' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '剩下的只有冰開水跟半顆檸檬……連醬油都沒有好吃的。' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '剩下的只有冰開水跟半顆檸檬……連醬油都沒有好吃的。' },
         ]);
       }
     }
@@ -2988,12 +3042,12 @@
         updateHUD();
         showToast('🐾 獲得收集道具：捏捏樂！');
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '在電視櫃抽屜翻到超療癒的「捏捏樂」！啾啾～' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '在電視櫃抽屜翻到超療癒的「捏捏樂」！啾啾～' },
           { speaker: '系統', portrait: 'item', text: '獲得：🐾 捏捏樂' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '電視正在重播美食節目……害我肚子更餓了啦！' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '電視正在重播美食節目……害我肚子更餓了啦！' },
         ]);
       }
     }
@@ -3024,12 +3078,12 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '零食櫃幾乎都是空袋子……等等！最深處有吃剩的御飯糰跟 10 個香蕉幣！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '零食櫃幾乎都是空袋子……等等！最深處有吃剩的御飯糰跟 10 個香蕉幣！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍙 吃剩的御飯糰 ×1、🍌 香蕉幣 +10' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '連海苔屑都被我舔乾淨了……' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '連海苔屑都被我舔乾淨了……' },
         ]);
       }
     }
@@ -3042,12 +3096,12 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '摸摸沙發縫隙……挖到 15 個香蕉幣跟一副噪音耳塞！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '摸摸沙發縫隙……挖到 15 個香蕉幣跟一副噪音耳塞！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🎧 噪音耳塞 ×1、🍌 香蕉幣 +15' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '沙發軟綿綿的……不行，肚子太餓睡不著！' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '沙發軟綿綿的……不行，肚子太餓睡不著！' },
         ]);
       }
     }
@@ -3060,7 +3114,7 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '翻開盆栽底盤……竟然藏著 20 個香蕉幣跟一顆檸檬糖！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '翻開盆栽底盤……竟然藏著 20 個香蕉幣跟一顆檸檬糖！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍋 檸檬糖 ×1、🍌 香蕉幣 +20' },
         ]);
       } else {
@@ -3077,12 +3131,12 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '茶几桌墊底下發現了兩塊香噴噴的奶油餅乾！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '茶几桌墊底下發現了兩塊香噴噴的奶油餅乾！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍪 奶油餅乾 ×2' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '茶几空空如也，連餅乾屑都吃光了。' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '茶几空空如也，連餅乾屑都吃光了。' },
         ]);
       }
     }
@@ -3094,7 +3148,7 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '雜物櫃抽屜裡面放著一根硬梆梆的法國麵包！拿來充飢剛好！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '雜物櫃抽屜裡面放著一根硬梆梆的法國麵包！拿來充飢剛好！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🥖 法國麵包 ×1' },
         ]);
       } else {
@@ -3111,7 +3165,7 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '漫畫書後面竟然藏著鼠逼偷藏的洋芋片！嘿嘿不客氣啦！' },
+          { speaker: '肉猴醬', portrait: 'monkey_sneaky', text: '漫畫書後面竟然藏著鼠逼偷藏的洋芋片！嘿嘿不客氣啦！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🥔 洋芋片 ×1' },
         ]);
       } else {
@@ -3129,12 +3183,12 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '偷偷拉開化妝台小抽屜……有提神軟糖跟 20 個香蕉幣！' },
+          { speaker: '肉猴醬', portrait: 'monkey_sneaky', text: '偷偷拉開化妝台小抽屜……有提神軟糖跟 20 個香蕉幣！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🍬 提神軟糖 ×1、🍌 香蕉幣 +20' },
         ]);
       } else {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '再翻下去媽媽醒來一定會發火，快閃！' },
+          { speaker: '肉猴醬', portrait: 'monkey_scared', text: '再翻下去媽媽醒來一定會發火，快閃！' },
         ]);
       }
     }
@@ -3147,7 +3201,7 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '衣櫃外套口袋裡翻到運動飲料跟 25 個香蕉幣！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '衣櫃外套口袋裡翻到運動飲料跟 25 個香蕉幣！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🥤 運動飲料 ×1、🍌 香蕉幣 +25' },
         ]);
       } else {
@@ -3164,7 +3218,7 @@
         SFX.item();
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '玩具箱最底下竟然藏著一罐麥香奶茶！太幸運啦！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '玩具箱最底下竟然藏著一罐麥香奶茶！太幸運啦！' },
           { speaker: '系統', portrait: 'item', text: '獲得：🥛 麥香奶茶 ×1' },
         ]);
       } else {
@@ -3177,7 +3231,7 @@
     function interactHeroBed() {
       if (!state.flags.gotTablet) {
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '好想躲進棉被……但還沒拿到「平板電腦」，先去家裡找找看吧！' },
+          { speaker: '肉猴醬', portrait: 'monkey_tired', text: '好想躲進棉被……但還沒拿到「平板電腦」，先去家裡找找看吧！' },
         ]);
         return;
       }
@@ -3211,11 +3265,14 @@
         if (src && v.dataset.failed !== '1') {
           if (!v.dataset.bound) {
             v.dataset.bound = '1';
-            v.addEventListener('loadedmetadata', () => {
+            const showVideo = () => {
               if (v.dataset.failed === '1') return;
               v.style.display = 'block';
               ph.style.display = 'none';
-            });
+            };
+            v.addEventListener('loadedmetadata', showVideo);
+            v.addEventListener('loadeddata', showVideo);
+            v.addEventListener('playing', showVideo);
             v.addEventListener('error', () => {
               v.dataset.failed = '1';
               v.style.display = 'none';
@@ -3351,7 +3408,7 @@
           showToast('✨ 得到「鼠逼捨身相助」技能！');
           showDialogue([
             { speaker: '系統', portrait: 'item', text: '獲得：「🐭 鼠逼捨身相助」技能、🧋 珍珠奶茶 ×1' },
-            { speaker: '鼠逼', portrait: 'shubi', text: '哈哈哈跳得超好笑！好啦守信用～有危險隨時CALL我！' },
+            { speaker: '鼠逼', portrait: 'shubi_laugh', text: '哈哈哈跳得超好笑！好啦守信用～有危險隨時CALL我！' },
           ]);
         } else if (stageTag === 'second') {
           state.flags.shubiStage = 2;
@@ -3362,7 +3419,7 @@
           showToast('✨ 神秘人登場！「查理安」出現了！');
           showDialogue([
             { speaker: '系統', portrait: 'item', text: '神秘人登場！獲得：🏸 電蚊拍' },
-            { speaker: '鼠逼', portrait: 'shubi', text: '哈哈哈跳得超好笑！去找神秘人吧！豬妞~' },
+            { speaker: '鼠逼', portrait: 'shubi_laugh', text: '哈哈哈跳得超好笑！去找神秘人吧！豬妞~' },
             { speaker: '肉猴醬', portrait: 'monkey_scared', text: '神秘人???' },
           ]);
         }
@@ -3396,6 +3453,13 @@
       return enemyId === 'mom_oneshot' || enemyId === 'mom_sleep1' || enemyId === 'mom_sleep2';
     }
 
+    function getBattleIdleHeroPortrait() {
+      if (!state) return 'monkey';
+      const hpPct = (state.player.hp / state.player.maxHp) * 100;
+      const spPct = (state.player.sp / state.player.maxSp) * 100;
+      return (hpPct < 50 || spPct < 50) ? 'monkey_tired' : 'monkey';
+    }
+
     function startBattle(enemyId) {
       const tpl = ENEMIES[enemyId];
       if (!tpl) {
@@ -3408,6 +3472,8 @@
       state.mode = 'battle';
       state.battle = {
         enemy: Object.assign({}, tpl, { moves: tpl.moves.slice() }),
+        heroPortrait: tpl.oneshot ? 'monkey_scared' : getBattleIdleHeroPortrait(),
+        enemyPortrait: tpl.portrait,
         hp: tpl.maxHp,
         turn: 1,
         busy: false,
@@ -3447,11 +3513,16 @@
       const b = state.battle;
       if (!b || b.defeated) return;
       const move = b.enemy.moves[0];
+      b.enemyPortrait = 'mom_angry';
+      b.heroPortrait = 'monkey_scared';
+      updateBattleUI();
       playMomAttackVideo(move.name, () => {
         if (!state || !state.battle || state.battle.defeated) return;
         SFX.roar();
         haptic(60);
         state.player.hp = 0;
+        b.enemyPortrait = 'mom_angry';
+        b.heroPortrait = 'monkey_scared';
         triggerShake('battle-hero-avatar');
         byId('battle-log').textContent = `${move.msg}（點擊下方「離開」回到沙發）`;
         enterBattleDefeatState('mom_oneshot');
@@ -3514,8 +3585,8 @@
     function updateBattleUI() {
       const b = state.battle;
       if (!b) return;
-      const pDef = PORTRAITS[b.enemy.portrait] || PORTRAITS.item;
-      setAvatarElement(byId('battle-enemy-avatar'), pDef.img, pDef.emoji);
+      const eDef = PORTRAITS[b.enemyPortrait || b.enemy.portrait] || PORTRAITS.item;
+      setAvatarElement(byId('battle-enemy-avatar'), eDef.img, eDef.emoji);
       if (byId('battle-enemy-name')) {
         byId('battle-enemy-name').textContent = b.invincible ? `${b.enemy.name}（無敵）` : b.enemy.name;
       }
@@ -3526,7 +3597,8 @@
         byId('battle-enemy-hp-text').textContent = b.invincible ? `無敵 ${ePct}%` : `${ePct}%`;
       }
 
-      setAvatarElement(byId('battle-hero-avatar'), 'monkey', '🐵');
+      const hDef = PORTRAITS[b.heroPortrait || 'monkey'] || PORTRAITS.monkey;
+      setAvatarElement(byId('battle-hero-avatar'), hDef.img, hDef.emoji);
       const hPct = Math.max(0, Math.min(100, Math.round((state.player.hp / state.player.maxHp) * 100)));
       const sPct = Math.max(0, Math.min(100, Math.round((state.player.sp / state.player.maxSp) * 100)));
       if (byId('battle-hero-hp')) byId('battle-hero-hp').style.width = `${hPct}%`;
@@ -3649,6 +3721,8 @@
       b.invincible = true;
       b.redLightCount = 3;
       b.busy = false;
+      b.enemyPortrait = 'mom_angry';
+      b.heroPortrait = 'monkey_scared';
 
       SFX.roar();
       haptic(45);
@@ -3679,11 +3753,16 @@
       if (!b || b.defeated) return;
       b.redLightActive = false;
       b.busy = true;
+      b.enemyPortrait = 'mom_angry';
+      b.heroPortrait = 'monkey_scared';
+      updateBattleUI();
       playMomAttackVideo('123木頭人！必殺一擊！', () => {
         if (!state || !state.battle || state.battle.defeated) return;
         SFX.roar();
         haptic(80);
         state.player.hp = 0;
+        b.enemyPortrait = 'mom_angry';
+        b.heroPortrait = 'monkey_scared';
         triggerShake('battle-hero-avatar');
         byId('battle-log').textContent = '倒數結束！沒使用「鼠逼捨身相助」反擊，瞬間被媽媽「123木頭人」秒殺了！';
         enterBattleDefeatState('mom_redlight');
@@ -3725,6 +3804,7 @@
 
       b.busy = true;
       if (type === 'attack') {
+        b.heroPortrait = 'monkey_silly';
         if (b.enemy.id === 'mosquito') {
           const dmg = Math.max(1, Math.round(b.enemy.maxHp * 0.1));
           b.hp = Math.max(0, b.hp - dmg);
@@ -3742,11 +3822,15 @@
         }
       } else if (type === 'guard') {
         b.guarding = true;
+        b.heroPortrait = 'monkey_scared';
         state.player.sp = Math.min(state.player.maxSp, state.player.sp + 10);
         SFX.click();
         byId('battle-log').textContent = '肉猴醬抱頭縮成一顆球防禦！傷害大幅降低，並回復 20% 活力值！';
       }
 
+      if (b.hp <= 0 && isMomBattleId(b.enemy.id)) {
+        b.enemyPortrait = 'mom_dizzy';
+      }
       if (checkMomRedLight(b)) return;
       updateBattleUI();
       if (b.hp <= 0) {
@@ -3771,6 +3855,8 @@
         b.invincible = false;
         b.hp = 0;
         b.busy = true;
+        b.heroPortrait = 'shubi_hero';
+        b.enemyPortrait = 'mom_dizzy';
         toggleBattleSub(null);
         SFX.win();
         haptic(45);
@@ -3806,6 +3892,8 @@
         b.hp = Math.max(0, b.hp - dmg);
         b.stunEnemy = 1;
         b.atkDown = 2;
+        b.heroPortrait = 'monkey_silly';
+        if (isMomBattleId(b.enemy.id)) b.enemyPortrait = 'mom_dizzy';
         SFX.item();
         triggerShake('battle-enemy-avatar');
         byId('battle-log').textContent = isMosquito
@@ -3816,6 +3904,7 @@
         const dmg = isMosquito ? tenPct : (16 + Math.floor(Math.random() * 6));
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
         b.hp = Math.max(0, b.hp - dmg);
+        b.heroPortrait = 'monkey_happy';
         SFX.heal();
         triggerShake('battle-enemy-avatar');
         byId('battle-log').textContent = isMosquito
@@ -3825,6 +3914,7 @@
         const dmg = isMosquito ? tenPct : (18 + Math.floor(Math.random() * 6));
         b.hp = Math.max(0, b.hp - dmg);
         b.shield = true;
+        b.heroPortrait = 'shubi_hero';
         SFX.win();
         triggerShake('battle-enemy-avatar');
         byId('battle-log').textContent = isMosquito
@@ -3832,6 +3922,9 @@
           : `「🐭 鼠逼捨身相助」！衝出來吐槽「好吵喔！」造成 ${dmg} 傷害並套上減傷護盾！`;
       }
 
+      if (b.hp <= 0 && isMomBattleId(b.enemy.id)) {
+        b.enemyPortrait = 'mom_dizzy';
+      }
       if (checkMomRedLight(b)) return;
       updateBattleUI();
       if (b.hp <= 0) {
@@ -3862,6 +3955,7 @@
       if (key === 'swatter') {
         SFX.swat();
         haptic(35);
+        b.heroPortrait = 'monkey_sneaky';
         if (b.enemy.id === 'mosquito') {
           const dmg = 55;
           b.hp = Math.max(0, b.hp - dmg);
@@ -3872,6 +3966,9 @@
           b.hp = Math.max(0, b.hp - dmg);
           triggerShake('battle-enemy-avatar');
           byId('battle-log').textContent = '揮了揮「🏸 電蚊拍」……這裡沒有蚊子啦，只造成了 5 點刮痧傷害！';
+        }
+        if (b.hp <= 0 && isMomBattleId(b.enemy.id)) {
+          b.enemyPortrait = 'mom_dizzy';
         }
         if (checkMomRedLight(b)) return;
         updateBattleUI();
@@ -3886,6 +3983,7 @@
       if (d.healHp) state.player.hp = Math.min(state.player.maxHp, state.player.hp + d.healHp);
       if (d.healSp) state.player.sp = Math.min(state.player.maxSp, state.player.sp + d.healSp);
       if (key === 'earplugs') b.guarding = true;
+      b.heroPortrait = 'monkey_happy';
       SFX.heal();
       byId('battle-log').textContent = `使用「${d.emoji} ${d.name}」！狀態瞬間補起來了！`;
       if (b.redLightActive) {
@@ -3923,6 +4021,8 @@
         state.player.sp = Math.max(0, state.player.sp - spLoss);
         spLossPct = Math.round((spLoss / state.player.maxSp) * 100);
       }
+      if (isMomBattleId(b.enemy.id)) b.enemyPortrait = 'mom_angry';
+      b.heroPortrait = 'monkey_scared';
       if (move.sfx && typeof SFX[move.sfx] === 'function') SFX[move.sfx]();
       haptic(22);
       triggerShake('battle-hero-avatar');
@@ -3939,6 +4039,8 @@
         scheduleBattle(() => {
           if (!state.battle || state.battle.redLightActive || state.battle.defeated) return;
           state.battle.busy = false;
+          state.battle.enemyPortrait = state.battle.enemy.portrait;
+          state.battle.heroPortrait = getBattleIdleHeroPortrait();
           updateBattleUI();
         }, 650);
       }
@@ -3953,6 +4055,8 @@
         b.guarding = false;
         b.turn++;
         b.busy = false;
+        b.heroPortrait = getBattleIdleHeroPortrait();
+        b.enemyPortrait = isMomBattleId(b.enemy.id) ? 'mom_dizzy' : b.enemy.portrait;
         byId('battle-log').textContent = `${b.enemy.name} 還在發呆愣住，這回合沒辦法攻擊！`;
         updateBattleUI();
         return;
@@ -3963,8 +4067,10 @@
         ? b.enemy.chargeMove
         : b.enemy.moves[Math.floor(Math.random() * b.enemy.moves.length)];
 
-      // 媽媽戰鬥攻擊時，先顯示 3 秒攻擊影片
+      // 媽媽戰鬥攻擊時，先顯示直式 3:4 的 3 秒攻擊影片
       if (isMomBattleId(b.enemy.id)) {
+        b.enemyPortrait = 'mom_angry';
+        updateBattleUI();
         playMomAttackVideo(move.name, () => applyEnemyMoveDamage(move));
       } else {
         applyEnemyMoveDamage(move);
@@ -3992,7 +4098,7 @@
         addItem('papaya', 1);
         updateHUD();
         const lines = [
-          { speaker: '查理安', portrait: 'gian', text: '哇哇哇! 我自由了嗎? 我自由了嗎?....哭' },
+          { speaker: '查理安', portrait: 'gian_happy', text: '哇哇哇! 我自由了嗎? 我自由了嗎?....哭' },
           { speaker: '系統', portrait: 'item', text: '獲得：🃏 偶像卡片 ×5、🍈 木瓜 ×1' },
         ];
         if (isMomAsleep()) {
@@ -4011,7 +4117,7 @@
         state.player.sp = Math.min(state.player.maxSp, state.player.sp + 15);
         updateHUD();
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '呼……媽媽翻身過去繼續睡了！再接再厲最後一場！' },
+          { speaker: '肉猴醬', portrait: 'monkey_sneaky', text: '呼……媽媽翻身過去繼續睡了！再接再厲最後一場！' },
           {
             speaker: '系統',
             portrait: 'item',
@@ -4027,7 +4133,7 @@
         updateHUD();
         showToast('✨ 成功！快去媽媽床拿平板吧！');
         showDialogue([
-          { speaker: '肉猴醬', portrait: 'monkey', text: '成功啦！媽媽徹底熟睡了！快點擊發亮的「📱 平板電腦」帶走它！' },
+          { speaker: '肉猴醬', portrait: 'monkey_happy', text: '成功啦！媽媽徹底熟睡了！快點擊發亮的「📱 平板電腦」帶走它！' },
         ]);
       }
     }
@@ -4309,7 +4415,7 @@
       closeModal('tablet-overlay');
       state.mode = 'explore';
       showDialogue([
-        { speaker: '肉猴醬', portrait: 'monkey', text: '原來「黃金香蕉：吃一根就能飽一個禮拜！」快去門口找爸爸吧！' },
+        { speaker: '肉猴醬', portrait: 'monkey_happy', text: '原來「黃金香蕉：吃一根就能飽一個禮拜！」快去門口找爸爸吧！' },
       ]);
     }
 
@@ -4716,13 +4822,13 @@
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      if (hasValidImage(imgKey)) {
+      const validImg = resolveValidCanvasImg(imgKey);
+      if (validImg) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(x, y, r - 2.5, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(loadedImgs[imgKey], x - r, y - r, r * 2, r * 2);
+        ctx.drawImage(validImg, x - r, y - r, r * 2, r * 2);
         ctx.restore();
       } else {
         ctx.font = `${Math.round(r * 1.25)}px sans-serif`;
@@ -5018,20 +5124,20 @@
         const dispName = isMom && momAsleep ? '媽媽 💤' : n.name;
         const dispEmoji = isMom && momAsleep ? '😴' : n.emoji;
         const bob = Math.sin(state.time * 3 + n.x) * (isMom && momAsleep ? 1.2 : 2.5);
+        let dispImgKey = n.imgKey;
+        if (isMom) {
+          dispImgKey = momAsleep ? 'mom_sleep' : 'mom_angry';
+        } else if (n.id === 'gian') {
+          dispImgKey = state.flags.mosquitoDefeated ? 'gian_happy' : 'gian';
+        } else if (n.id === 'shubi') {
+          dispImgKey = state.flags.shubiStage >= 1 ? 'shubi_laugh' : 'shubi';
+        } else if (n.id === 'dad' && state.flags.gotBananaHint) {
+          dispImgKey = getCollectedCount() >= 5 ? 'dad_wink' : 'dad_serious';
+        }
+        drawCharacter(n.x, n.y + bob, 22, n.bodyColor, dispImgKey, dispEmoji, dispName, false);
         if (n.id === 'gian' && !state.flags.mosquitoDefeated) {
-          ctx.fillStyle = 'rgba(255, 212, 59, 0.38)';
-          ctx.beginPath();
-          ctx.arc(n.x, n.y + bob, 31 + Math.sin(state.time * 5.5) * 4, 0, Math.PI * 2);
-          ctx.fill();
+          drawSparkle(n.x + 22, n.y - 22 + bob, 0.5);
         }
-        if (n.id === 'dad' && state.flags.gotBananaHint && !state.flags.cleared) {
-          ctx.fillStyle = 'rgba(255, 212, 59, 0.42)';
-          ctx.beginPath();
-          ctx.arc(n.x, n.y + bob, 31 + Math.sin(state.time * 5.5) * 4, 0, Math.PI * 2);
-          ctx.fill();
-          drawSparkle(n.x + 18, n.y - 28 + bob, 1.2);
-        }
-        drawCharacter(n.x, n.y + bob, 22, n.bodyColor, n.imgKey, dispEmoji, dispName, false);
         if (isMom && momAsleep) {
           ctx.font = '900 18px sans-serif';
           ctx.fillStyle = '#339af0';
@@ -5041,13 +5147,15 @@
 
       const moving = activeDirs.size > 0 || state.path.length > 0;
       const walkBob = moving ? Math.abs(Math.sin(state.time * 14)) * 5 : Math.sin(state.time * 3) * 1.5;
+      const heroImgKey = isPlayerTired() ? 'monkey_tired' : 'monkey';
+      const heroEmoji = isPlayerTired() ? '🥱' : '🐵';
       drawCharacter(
         state.player.x,
         state.player.y - walkBob,
         state.player.r,
         '#fab005',
-        'monkey',
-        '🐵',
+        heroImgKey,
+        heroEmoji,
         '肉猴醬',
         true
       );
