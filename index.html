@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>黃金香蕉大冒險 — 第一關 V1.4</title>
+  <title>吃飽大作戰 — 第一關 V1.5</title>
   <style>
     /* ===========================
        全域色票與基礎排版（暖黃漫畫 RPG 風）
@@ -110,43 +110,57 @@
       border: 2.5px solid var(--ink);
       border-radius: 16px;
       box-shadow: 0 3px 0 var(--ink);
-      padding: 5px 8px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
     }
 
-    .hud-stats {
+    /* 飽足感值與活力值上下堆疊放在同一列 */
+    .hud-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .meter-row {
       display: flex;
       align-items: center;
       gap: 5px;
-      flex: 1;
       min-width: 0;
-      overflow: hidden;
     }
 
-    .stat-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: #fff;
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      padding: 2px 7px;
+    .meter-label {
       font-size: 11px;
       font-weight: 900;
       white-space: nowrap;
       flex-shrink: 0;
+      min-width: 64px;
+      text-align: left;
+      line-height: 1.1;
     }
 
     .bar-wrap {
-      width: 46px;
-      height: 9px;
+      flex: 1;
+      min-width: 44px;
+      height: 10px;
       border-radius: 999px;
       border: 1.5px solid var(--ink);
       background: #e9ecef;
       overflow: hidden;
+    }
+
+    .meter-pct {
+      min-width: 34px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .bar-fill {
@@ -164,8 +178,43 @@
     .hud-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-shrink: 0;
+    }
+
+    .hud-actions .mini-btn {
+      min-height: 40px;
+      padding: 4px 10px;
+    }
+
+    /* 顯眼的香蕉幣數值顯示框 */
+    .coin-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 40px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      background: linear-gradient(135deg, #fff9db, #ffe066);
+      box-shadow: 0 2px 0 var(--ink);
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+    .coin-label {
+      font-size: 9px;
+      font-weight: 900;
+      color: #5c3d00;
+      white-space: nowrap;
+    }
+    .coin-val {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .mini-btn {
@@ -238,35 +287,55 @@
       border: 1.5px solid #adb5bd;
       background: #f1f3f5;
       color: #868e96;
-      filter: grayscale(1);
-      opacity: 0.72;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 900;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.25s ease;
+      filter: grayscale(1);
+      opacity: 0.72;
+      transition: all 0.2s ease;
     }
     .track-chip.got {
       border-color: var(--ink);
       background: linear-gradient(135deg, #fff3bf, #ffe066);
       color: var(--ink);
-      filter: grayscale(0);
+      filter: none;
       opacity: 1;
-      box-shadow: 0 1.5px 0 var(--ink);
+      box-shadow: 0 1px 0 var(--ink);
     }
 
-    /* 手機窄螢幕自動收合按鈕文字與縮短血條，確保單列整齊不換行 */
+    /* 手機窄螢幕自動收合按鈕文字與微調條列寬度，確保單列整齊不換行 */
     @media (max-width: 560px) {
       .btn-lbl {
         display: none;
       }
-      .bar-wrap {
-        width: 32px;
-      }
-      .stat-pill {
-        padding: 2px 5px;
+      .meter-label {
         font-size: 10px;
-        gap: 3px;
+        min-width: 56px;
+      }
+      .meter-pct {
+        font-size: 10px;
+        min-width: 30px;
+      }
+      .bar-wrap {
+        min-width: 40px;
+        height: 9px;
+      }
+      .coin-pill {
+        min-width: 52px;
+        height: 36px;
+        padding: 2px 6px;
+      }
+      .coin-label {
+        font-size: 8.5px;
+      }
+      .coin-val {
+        font-size: 13px;
+      }
+      .hud-actions .mini-btn {
+        min-height: 36px;
+        padding: 4px 8px;
+        font-size: 14px;
       }
       .mini-btn {
         padding: 4px 7px;
@@ -965,7 +1034,7 @@
     /* Toast 提示 */
     #toast {
       position: fixed;
-      top: max(84px, calc(env(safe-area-inset-top) + 76px));
+      top: max(106px, calc(env(safe-area-inset-top) + 100px));
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       z-index: 95;
@@ -1046,31 +1115,25 @@
     <!-- 頂部浮動精簡狀態列與 5 道具追蹤條 -->
     <div id="top-ui">
       <div class="hud-bar">
-        <div class="hud-stats">
-          <div class="stat-pill" title="飽足度">
-            <span>🍖</span>
+        <div class="hud-meters">
+          <div class="meter-row" title="飽足感值">
+            <span class="meter-label">🍖 飽足感值</span>
             <div class="bar-wrap"><div id="hp-bar" class="bar-fill bar-hp"></div></div>
-            <span id="hp-text">100/100</span>
+            <span id="hp-text" class="meter-pct">100%</span>
           </div>
-          <div class="stat-pill" title="撒嬌能量">
-            <span>✨</span>
+          <div class="meter-row" title="活力值">
+            <span class="meter-label">✨ 活力值</span>
             <div class="bar-wrap"><div id="sp-bar" class="bar-fill bar-sp"></div></div>
-            <span id="sp-text">50/50</span>
-          </div>
-          <div class="stat-pill" title="香蕉幣">
-            <span>🍌</span>
-            <span id="coin-text">20</span>
+            <span id="sp-text" class="meter-pct">100%</span>
           </div>
         </div>
         <div class="hud-actions">
-          <button id="mute-btn" class="mini-btn" onclick="toggleMute()" aria-label="音效開關">
-            <span id="mute-icon">🔊</span><span class="btn-lbl">音效</span>
-          </button>
+          <div class="coin-pill" title="香蕉幣">
+            <span class="coin-label">🍌 香蕉幣</span>
+            <span id="coin-text" class="coin-val">20</span>
+          </div>
           <button class="mini-btn" onclick="openBag()" aria-label="背包">
             <span>🎒</span><span class="btn-lbl">背包</span>
-          </button>
-          <button class="mini-btn" onclick="askRestart()" aria-label="重新開始">
-            <span>🔄</span><span class="btn-lbl">重來</span>
           </button>
         </div>
       </div>
@@ -1110,11 +1173,11 @@
   <div id="title-overlay" class="overlay show">
     <div class="card">
       <div class="title-banana">🍌</div>
-      <h1 class="game-title">黃金香蕉大冒險</h1>
-      <span class="stage-badge">第一關：深夜被窩與神祕平板</span>
+      <h1 class="game-title">吃飽大作戰</h1>
+      <span class="stage-badge">第一關：深夜覺醒</span>
       <p class="title-desc">
         吃不飽的猴子 <strong>肉猴醬</strong> 把家裡食物搜刮一空，結果被媽媽破口大罵！<br />
-        她決定趁今晚偷偷找出 <strong>平板</strong>，躲進被窩搜尋吃一根就能飽一週的秘密……
+        肚子餓的她，決定展開冒險找尋能吃飽的食物！
       </p>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <button class="big-btn" onclick="startGame()">🚀 開始冒險</button>
@@ -1146,7 +1209,7 @@
           <div class="battle-info">
             <div class="battle-name">
               <span id="battle-enemy-name">技安</span>
-              <span id="battle-enemy-hp-text">50/50</span>
+              <span id="battle-enemy-hp-text">100%</span>
             </div>
             <div class="hp-track"><div id="battle-enemy-hp" class="hp-inner hp-enemy"></div></div>
           </div>
@@ -1159,11 +1222,11 @@
           <div class="battle-info">
             <div class="battle-name">
               <span>肉猴醬</span>
-              <span id="battle-hero-hp-text">100/100</span>
+              <span id="battle-hero-hp-text">100%</span>
             </div>
             <div class="hp-track"><div id="battle-hero-hp" class="hp-inner hp-hero"></div></div>
             <div style="font-size:11px;font-weight:900;color:#1971c2;margin-top:3px;">
-              ✨ 撒嬌能量：<span id="battle-hero-sp-text">50/50</span>
+              ✨ 活力值：<span id="battle-hero-sp-text">100%</span>
             </div>
           </div>
         </div>
@@ -1184,9 +1247,9 @@
           <strong style="font-size:13px;">選擇絕技</strong>
           <button class="mini-btn" onclick="toggleBattleSub(null)">返回</button>
         </div>
-        <button class="cmd-btn skill" onclick="battleSkill('eyes')">🥺 無辜大眼（SP 10｜暈眩+降攻）</button>
-        <button class="cmd-btn skill" onclick="battleSkill('cuddle')">💖 瘋狂撒嬌（SP 12｜補飽足+傷害）</button>
-        <button class="cmd-btn skill" onclick="battleSkill('shubi')">🐭 叫鼠逼掩護（SP 15｜減傷護盾+吐槽）</button>
+        <button class="cmd-btn skill" onclick="battleSkill('eyes')">🥺 無辜大眼（活力 20%｜暈眩+降攻）</button>
+        <button class="cmd-btn skill" onclick="battleSkill('cuddle')">💖 瘋狂撒嬌（活力 24%｜補飽足+傷害）</button>
+        <button class="cmd-btn skill" onclick="battleSkill('shubi')">🐭 叫鼠逼掩護（活力 30%｜減傷護盾+吐槽）</button>
       </div>
 
       <div id="battle-sub-item" class="sub-panel">
@@ -1682,14 +1745,14 @@
     ];
 
     const ITEM_DEFS = {
-      watermelon: { name: '西瓜', emoji: '🍉', desc: '冰冰涼涼的超甜西瓜，可恢復 55 飽足度', consumable: true, healHp: 55 },
+      watermelon: { name: '西瓜', emoji: '🍉', desc: '冰冰涼涼的超甜西瓜，可恢復 55% 飽足感值', consumable: true, healHp: 55 },
       penguin: { name: '企鵝玩偶', emoji: '🐧', desc: '主角房撿到的可愛企鵝玩偶（收集道具）', consumable: false },
       squishy: { name: '捏捏樂', emoji: '🐾', desc: '軟綿綿紓壓捏捏樂（收集道具）', consumable: false },
       homework: { name: '作業', emoji: '📝', desc: '還沒寫完的神秘作業……（收集道具）', consumable: false },
       idolCards: { name: '偶像卡片', emoji: '🃏', desc: '打贏技安獲得，聽說第 2 關可以賣錢！', consumable: false },
-      boba: { name: '珍珠奶茶', emoji: '🧋', desc: '恢復 45 飽足度與 20 撒嬌能量', consumable: true, healHp: 45, healSp: 20 },
-      onigiri: { name: '吃剩的御飯糰', emoji: '🍙', desc: '恢復 35 飽足度', consumable: true, healHp: 35 },
-      earplugs: { name: '噪音耳塞', emoji: '🎧', desc: '對抗魔音的神器！恢復 20 撒嬌能量並防禦提升', consumable: true, healSp: 20 },
+      boba: { name: '珍珠奶茶', emoji: '🧋', desc: '恢復 45% 飽足感值與 40% 活力值', consumable: true, healHp: 45, healSp: 20 },
+      onigiri: { name: '吃剩的御飯糰', emoji: '🍙', desc: '恢復 35% 飽足感值', consumable: true, healHp: 35 },
+      earplugs: { name: '噪音耳塞', emoji: '🎧', desc: '對抗魔音的神器！恢復 40% 活力值並防禦提升', consumable: true, healSp: 20 },
     };
 
     const TRACK_KEYS = [
@@ -1850,14 +1913,14 @@
     function updateHUD() {
       if (!state) return;
       const p = state.player;
-      const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
-      const spPct = Math.max(0, Math.min(100, (p.sp / p.maxSp) * 100));
+      const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
+      const spPct = Math.round(Math.max(0, Math.min(100, (p.sp / p.maxSp) * 100)));
       const hpBar = byId('hp-bar');
       const spBar = byId('sp-bar');
       if (hpBar) hpBar.style.width = hpPct + '%';
       if (spBar) spBar.style.width = spPct + '%';
-      if (byId('hp-text')) byId('hp-text').textContent = `${p.hp}/${p.maxHp}`;
-      if (byId('sp-text')) byId('sp-text').textContent = `${p.sp}/${p.maxSp}`;
+      if (byId('hp-text')) byId('hp-text').textContent = `${hpPct}%`;
+      if (byId('sp-text')) byId('sp-text').textContent = `${spPct}%`;
       if (byId('coin-text')) byId('coin-text').textContent = String(p.coins);
 
       let gotCount = 0;
@@ -2409,21 +2472,26 @@
       const b = state.battle;
       if (!b) return;
       const p = state.player;
-      byId('battle-enemy-hp-text').textContent = `${Math.max(0, b.hp)}/${b.enemy.maxHp}`;
-      byId('battle-enemy-hp').style.width = `${Math.max(0, (b.hp / b.enemy.maxHp) * 100)}%`;
-      byId('battle-hero-hp-text').textContent = `${Math.max(0, p.hp)}/${p.maxHp}`;
-      byId('battle-hero-hp').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
-      byId('battle-hero-sp-text').textContent = `${p.sp}/${p.maxSp}`;
+      const enemyPct = Math.round(Math.max(0, Math.min(100, (b.hp / b.enemy.maxHp) * 100)));
+      const heroHpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
+      const heroSpPct = Math.round(Math.max(0, Math.min(100, (p.sp / p.maxSp) * 100)));
+      byId('battle-enemy-hp-text').textContent = `${enemyPct}%`;
+      byId('battle-enemy-hp').style.width = `${enemyPct}%`;
+      byId('battle-hero-hp-text').textContent = `${heroHpPct}%`;
+      byId('battle-hero-hp').style.width = `${heroHpPct}%`;
+      byId('battle-hero-sp-text').textContent = `${heroSpPct}%`;
 
       const warn = byId('battle-warn');
-      if (b.enemy.chargeTurn && b.turn % b.enemy.chargeTurn === 0) {
-        warn.textContent = '⚠️ 預告：媽媽好像快要數到三了！快「防禦」或「叫鼠逼掩護」！';
-        warn.classList.add('show');
-      } else if (b.enemy.warn) {
-        warn.textContent = b.enemy.warn;
-        warn.classList.add('show');
-      } else {
-        warn.classList.remove('show');
+      if (warn) {
+        if (b.enemy.chargeTurn && b.turn % b.enemy.chargeTurn === 0) {
+          warn.textContent = '⚠️ 預告：媽媽好像快要數到三了！快「防禦」或「叫鼠逼掩護」！';
+          warn.classList.add('show');
+        } else if (b.enemy.warn) {
+          warn.textContent = b.enemy.warn;
+          warn.classList.add('show');
+        } else {
+          warn.classList.remove('show');
+        }
       }
 
       document.querySelectorAll('#battle-cmds .cmd-btn').forEach((btn) => {
@@ -2499,7 +2567,7 @@
         b.guarding = true;
         state.player.sp = Math.min(state.player.maxSp, state.player.sp + 10);
         SFX.heal();
-        byId('battle-log').textContent = '肉猴醬縮進衣領防禦！下回合傷害減半並回復 10 撒嬌能量。';
+        byId('battle-log').textContent = '肉猴醬縮進衣領防禦！下回合傷害減半並回復 20% 活力值。';
       } else if (type === 'flee') {
         clearBattleTimers();
         closeModal('battle-overlay');
@@ -2522,7 +2590,7 @@
       if (!b || b.busy) return;
       const cost = sk === 'eyes' ? 10 : sk === 'cuddle' ? 12 : 15;
       if (state.player.sp < cost) {
-        showToast('撒嬌能量不足！');
+        showToast('活力值不足！');
         return;
       }
       SafeAudio.ensure();
@@ -2545,7 +2613,7 @@
         b.hp = Math.max(0, b.hp - dmg);
         SFX.heal();
         triggerShake('battle-enemy-avatar');
-        byId('battle-log').textContent = `肉猴醬發動「💖 瘋狂撒嬌」！回復 ${heal} 飽足度，並造成 ${dmg} 爆擊傷害！`;
+        byId('battle-log').textContent = `肉猴醬發動「💖 瘋狂撒嬌」！回復 ${heal}% 飽足感值，並造成 ${dmg} 爆擊傷害！`;
       } else if (sk === 'shubi') {
         const dmg = 18 + Math.floor(Math.random() * 6);
         b.hp = Math.max(0, b.hp - dmg);
