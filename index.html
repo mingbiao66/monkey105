@@ -59,6 +59,12 @@
       display: block;
       touch-action: none;
       background: #1b2234;
+      transition: filter 0.14s ease;
+    }
+
+    /* 關燈彩蛋：僅讓地圖畫面變暗灰色，狀態列維持原色清晰 */
+    #game-canvas.lights-off {
+      filter: grayscale(0.9) brightness(0.82);
     }
 
     /* 錯誤防呆提示條 */
@@ -636,6 +642,11 @@
       align-items: flex-end;
       background: rgba(20, 26, 40, 0.36);
       z-index: 50;
+    }
+    #dialogue-overlay.lights-off-dlg {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     .dlg-box {
       width: 100%;
@@ -2173,6 +2184,8 @@
     ];
 
     const TABLET_POS = { x: 545, y: 900 };
+    // 彩蛋觸發區：電腦房與主角房中間空間右側牆壁（y:442..564）
+    const LIGHT_SWITCH_WALL = { x: 982, y: 442, w: 18, h: 122 };
 
     const ITEM_DEFS = {
       watermelon: { name: '西瓜', emoji: '🍉', desc: '冰冰涼涼大西瓜，恢復 50% 飽足感', consumable: true, healHp: 50 },
@@ -2256,11 +2269,13 @@
     const ripples = [];
     let walkableGrid = [];
     let lastTs = 0;
+    let pendingLightSwitch = false;
 
     function initState() {
       clearBattleTimers();
       clearDanceTimer();
       haohaoQuizSelected.clear();
+      pendingLightSwitch = false;
       buildWalkableGrid();
       state = {
         mode: 'title', // title | explore | dialogue | battle | video | tablet | ending
@@ -2268,6 +2283,7 @@
         decayTimer: 0,
         snoreTimer: 0,
         tiredToastShown: false,
+        lightsOff: false,
         player: {
           x: SPAWN_POS.x,
           y: SPAWN_POS.y,
@@ -2325,7 +2341,51 @@
         battle: null,
         videoCallback: null,
       };
+      setLightsOff(false);
       updateHUD();
+    }
+
+    // 切換關燈彩蛋暗灰效果（只影響地圖畫布，不影響頂部狀態列顏色）
+    function setLightsOff(off) {
+      if (state) state.lightsOff = !!off;
+      const cv = byId('game-canvas');
+      if (cv) cv.classList.toggle('lights-off', !!off);
+      const dlg = byId('dialogue-overlay');
+      if (dlg) dlg.classList.toggle('lights-off-dlg', !!off);
+    }
+
+    // 觸發關燈彩蛋：地圖變暗灰 → 媽媽生氣 → 主角驚訝 → 回沙發且飽足感與活力值變為 90%
+    function triggerLightOffEasterEgg() {
+      if (!state || state.mode !== 'explore' || state.lightsOff) return;
+      pendingLightSwitch = false;
+      state.path = [];
+      releaseAllDirs();
+      setLightsOff(true);
+      SafeAudio.tone(1100, 0.035, 'square', 0.1, 0);
+      SafeAudio.tone(240, 0.05, 'triangle', 0.12, 0.04);
+      haptic(35);
+      showDialogue([
+        {
+          speaker: '媽媽',
+          portrait: 'mom_angry',
+          sfx: 'roar',
+          text: '是誰把電燈關掉了? 白目@@!',
+        },
+        {
+          speaker: '肉猴醬',
+          portrait: 'monkey_scared',
+          text: '挖哩咧，豬妞!!!',
+        },
+      ], () => {
+        state.player.x = SPAWN_POS.x;
+        state.player.y = SPAWN_POS.y;
+        state.path = [];
+        state.player.hp = Math.round(state.player.maxHp * 0.9);
+        state.player.sp = Math.round(state.player.maxSp * 0.9);
+        state.tiredToastShown = false;
+        setLightsOff(false);
+        updateHUD();
+      });
     }
 
     function clearRedLightTimer() {
@@ -2584,8 +2644,8 @@
         state.dialogue = null;
         closeModal('dialogue-overlay');
         state.mode = 'explore';
-        checkTiredState(true);
         if (typeof cb === 'function') cb();
+        checkTiredState(true);
         return;
       }
 
@@ -4493,6 +4553,7 @@
       closeModal('dialogue-overlay');
       if (byId('battle-leave-wrap')) byId('battle-leave-wrap').classList.remove('show');
       if (byId('battle-cmds')) byId('battle-cmds').style.display = 'grid';
+      setLightsOff(false);
       initState();
       openModal('title-overlay');
     }
@@ -4552,6 +4613,7 @@
         const dir = (btn && btn.dataset.dir) || dirFromPoint(e.clientX, e.clientY);
         if (!dir) return;
         if (e.cancelable) e.preventDefault();
+        pendingLightSwitch = false;
         state.path = [];
         dpadPointers.set(e.pointerId, dir);
         recomputeActiveDirs();
@@ -4673,10 +4735,27 @@
 
         const tapped = findTapTarget(w.x, w.y);
         if (tapped && tapped.dist <= tapped.range) {
+          pendingLightSwitch = false;
           haptic(10);
           interactById(tapped.id);
           return;
         }
+        const hitLightWall =
+          w.x >= LIGHT_SWITCH_WALL.x - 14 &&
+          w.x <= LIGHT_SWITCH_WALL.x + LIGHT_SWITCH_WALL.w &&
+          w.y >= LIGHT_SWITCH_WALL.y &&
+          w.y <= LIGHT_SWITCH_WALL.y + LIGHT_SWITCH_WALL.h;
+        if (hitLightWall) {
+          if (state.player.x >= 942 && state.player.y >= LIGHT_SWITCH_WALL.y && state.player.y <= LIGHT_SWITCH_WALL.y + LIGHT_SWITCH_WALL.h) {
+            triggerLightOffEasterEgg();
+            return;
+          }
+          pendingLightSwitch = true;
+          dragging = true;
+          state.path = findPath(state.player.x, state.player.y, LIGHT_SWITCH_WALL.x - 24, w.y);
+          return;
+        }
+        pendingLightSwitch = false;
         dragging = true;
         state.path = findPath(state.player.x, state.player.y, w.x, w.y);
       });
@@ -4686,6 +4765,7 @@
         const now = performance.now();
         if (now - lastDragPath < 140) return;
         lastDragPath = now;
+        pendingLightSwitch = false;
         const w = screenToWorld(e.clientX, e.clientY);
         state.path = findPath(state.player.x, state.player.y, w.x, w.y);
       });
@@ -4704,8 +4784,18 @@
 
       const nx = state.player.x + vx;
       const ny = state.player.y + vy;
-      if (!isSolidAt(nx, state.player.y, state.player.r - 2)) state.player.x = nx;
-      if (!isSolidAt(state.player.x, ny, state.player.r - 2)) state.player.y = ny;
+      const pad = state.player.r - 2;
+      if (!isSolidAt(nx, state.player.y, pad)) {
+        state.player.x = nx;
+      } else if (dx > 0 && rectHitCircle(LIGHT_SWITCH_WALL.x, LIGHT_SWITCH_WALL.y, LIGHT_SWITCH_WALL.w, LIGHT_SWITCH_WALL.h, nx, state.player.y, pad)) {
+        triggerLightOffEasterEgg();
+        return;
+      }
+      if (!isSolidAt(state.player.x, ny, pad)) state.player.y = ny;
+
+      if (state.player.x >= 962 && state.player.y >= LIGHT_SWITCH_WALL.y && state.player.y <= LIGHT_SWITCH_WALL.y + LIGHT_SWITCH_WALL.h) {
+        triggerLightOffEasterEgg();
+      }
     }
 
     function update(dt) {
@@ -4777,10 +4867,19 @@
         const dist = Math.hypot(dx, dy);
         if (dist <= 8) {
           state.path.shift();
+          if (state.path.length === 0 && pendingLightSwitch) {
+            if (state.player.x >= 942 && state.player.y >= LIGHT_SWITCH_WALL.y && state.player.y <= LIGHT_SWITCH_WALL.y + LIGHT_SWITCH_WALL.h) {
+              triggerLightOffEasterEgg();
+              return;
+            }
+            pendingLightSwitch = false;
+          }
         } else {
           movePlayer(dx, dy, dt);
         }
       }
+
+      if (state.mode !== 'explore') return;
 
       const near = getNearbyTarget();
       const lbl = byId('near-label');
@@ -5164,6 +5263,12 @@
       }
 
       ctx.restore();
+
+      // 關燈彩蛋：將整張地圖畫布壓暗為暗灰色（備援，狀態列位於上層不受影響）
+      if (state.lightsOff) {
+        ctx.fillStyle = 'rgba(34, 36, 40, 0.68)';
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
     }
 
     function loop(ts) {
